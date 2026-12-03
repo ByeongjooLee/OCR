@@ -1,14 +1,81 @@
-# KMMOCR OCR — 근대 잡지 국한문 세로쓰기 학습데이터
+# KMMOCR 학습데이터 저장소 — 근대 잡지 국한문 OCR
 
-**KMMOCR**(Korean Modern Magazine OCR)은 근대 잡지의 국한문 혼용 세로쓰기 활판 인쇄면을 읽는 비생성형 OCR입니다. 이 저장소는 KMMOCR을 학습하는 데 쓴 공개 학습데이터와 데이터 구축 스크립트를 담습니다.
-- 현재 공개 버전: **KMMOCR R1** (글자 인식 모델 E5, 2026-10-03). 줄·단 검출은 일본 국립국회도서관 NDLOCR-Lite(CC BY 4.0)를 쓰고, 글자 인식 모델은 NDLOCR-Lite의 공개 가중치에서 출발해 한글을 더하고 근대 잡지 자료로 미세조정했습니다.
-- OpenMMLab의 MMOCR과는 관계없습니다.
+[한국어](README.md) | [English](README.en.md)
 
-1920~1950년대 근대 잡지의 국한문 혼용 활판 인쇄면(세로쓰기 중심, 가로쓰기 포함)에서 잘라낸 **줄 이미지와 판독 라벨**입니다. 잡지별 구성은 아래 「구성」에 있습니다. 생성형 AI 없이 로컬에서 재현할 수 있는 OCR 모델을 학습하려고 만들었습니다. 데이터는 계속 쌓아 버전을 올립니다.
+**(2026-12-03 고침) 소개를 지금 공개 중인 모델 기준으로 다시 썼고, 영어 안내([README.en.md](README.en.md))를 더했습니다.**
 
-Line-level OCR training data for **KMMOCR** (Korean Modern Magazine OCR; unrelated to OpenMMLab's MMOCR): cropped line images + transcriptions from Korean modern magazines (1920s–1950s), printed in mixed Hangul–Hanja script, mostly vertical. Research use only (CC BY-NC 4.0).
+**KMMOCR**(Korean Modern Magazine OCR)을 학습하는 데 쓴 공개 학습데이터와 데이터 구축 스크립트를 제공하는 저장소입니다.
 
-## 구성
+KMMOCR은 1920~1960년대 한국 근대 잡지의 지면, 곧 한글과 한자를 섞어 세로로 짠 활판 인쇄면을 읽는 OCR입니다. 일본 국립국회도서관이 공개한 [NDLOCR-Lite](https://github.com/ndl-lab/ndlocr-lite)를 물려받아, 글자 인식 모델에 한글을 더하고 한국 근대 잡지 자료로 미세조정(fine-tuning)했습니다. 줄과 단을 찾는 모델은 NDLOCR-Lite의 것을 고치지 않고 그대로 씁니다.
+
+생성형 AI를 쓰지 않는 것이 특징입니다. 같은 지면을 넣으면 언제나 같은 글자가 나오고, 읽은 글자마다 지면의 어느 줄에서 왔는지 좌표가 남습니다. 모델이 작아서 그래픽카드가 없는 보통 컴퓨터의 웹 브라우저 안에서도 돌아갑니다.
+
+누구나 [modernmag.kr/ocr](https://modernmag.kr/ocr/)에서 무료로, 가입 없이 쓸 수 있습니다(영어 화면은 [modernmag.kr/ocr/?lang=en](https://modernmag.kr/ocr/?lang=en)).
+
+이 프로그램과 데이터는 한국 근대문학 연구자 개인이 연구 과정에서 만들었습니다. OpenMMLab의 MMOCR과는 관계가 없습니다.
+
+데이터는 CC BY-NC 4.0, 코드는 MIT 라이선스로 공개합니다. 자세한 것은 아래 「이용 조건」과 [LICENSE](./LICENSE)를, 물려받아 쓴 구성요소의 출처는 [NOTICE.md](./NOTICE.md)를 보십시오.
+
+## 웹에서 쓰기
+
+[modernmag.kr/ocr](https://modernmag.kr/ocr/)을 열고 지면 이미지나 PDF를 올리면 기울기 보정, 줄·단 나누기, 글자 인식, 띄어쓰기까지 한 번에 합니다. 설치할 것은 없습니다. 처음이라면 화면의 「예시 면」으로 시작해 보십시오.
+
+- **계산하는 곳을 고를 수 있습니다.** 기본은 서버 GPU이고, 모델에 넣기 직전의 줄 조각만 보내며 서버는 계산 뒤 저장하지 않습니다. 「로컬 CPU 사용」을 고르면 모든 계산을 브라우저 안에서 하므로 이미지가 컴퓨터 밖으로 나가지 않습니다. 공개할 수 없는 자료는 이쪽을 쓰십시오.
+- **불확실한 글자를 표시합니다.** 글자 확률이 낮거나 두 모델이 서로 다르게 읽은 자리를 노란색으로 보여 줍니다. 표시가 없다고 맞는 글자라는 뜻은 아니니, 인용할 때는 지면과 대조하십시오.
+- **읽은 뒤 고치고 저장합니다.** 줄마다 고칠 수 있고, 줄 사진과 판독을 나란히 놓고 대조할 수 있습니다. 결과는 TXT, 줄 좌표와 신뢰도가 든 JSON, 글자 좌표 XML로 저장합니다.
+- **속도.** 45줄짜리 예시 면을 서버 GPU로 약 8~10초에 읽습니다. 브라우저 안에서 계산하면 컴퓨터에 따라 더 걸립니다.
+
+## 이 저장소의 데이터 쓰기
+
+저장소를 받으면 줄 이미지와 라벨을 바로 쓸 수 있습니다. 용량이 크니 필요한 폴더만 받아도 됩니다.
+
+```bash
+git clone https://github.com/ByeongjooLee/OCR
+cd OCR
+```
+
+줄마다 한 줄씩 적힌 `lines.jsonl`을 읽으면 됩니다. 아래는 『사상계』 학습 줄의 이미지 경로와 라벨을 꺼내는 예입니다.
+
+```python
+import json
+from pathlib import Path
+
+root = Path("data/sasanggye_lines_v2")
+for f in sorted(root.glob("*/lines.jsonl")):
+    for line in f.open(encoding="utf-8"):
+        r = json.loads(line)
+        if r["split"] == "train":
+            print(f.parent / r["image"], r["label"])
+```
+
+『개벽』은 용량 때문에 이미지를 넣지 않았습니다. 원문 면을 한국사데이터베이스에서 받아 줄 이미지를 복원하는 방법은 아래 「한국사DB 잡지」에 있습니다.
+
+글자 인식 모델의 가중치는 이 저장소에 넣지 않았습니다. 판독은 위 사이트에서 하실 수 있습니다.
+
+## 지면과 줄 검출의 예
+
+|지면|설명|
+|---|---|
+|<img src="./resource/viz_chogwang_1937_p127.jpg" width="420" alt="세로쓰기 2단 지면에 줄 상자 45개를 겹쳐 그린 그림">|『조광』 3권 4호(1937년 4월) 127쪽, 韓成俊 「鼓手五十年」의 첫 면(저작권 만료). 가로로 짠 제목과 필자 이름 아래에 세로쓰기 본문이 두 단으로 놓이고, 줄마다 한글과 한자가 섞여 있습니다. 파란 상자는 고치지 않은 NDLOCR-Lite의 줄 검출 결과 45줄입니다. KMMOCR은 이 줄 상자를 받아 한 줄씩 읽습니다. 사이트의 「예시 면」이 이 면입니다.|
+
+## 모델의 인식 성능
+
+지금 공개 중인 모델(글자 인식 E20havg12는 2026-10-20, 띄어쓰기 E23spavg3는 2026-10-22에 배포)의 값입니다. 시험에 쓴 호는 학습에서 호째로 뺐습니다.
+
+| 시험 자료 | 분량 | 글자 오류율(CER) |
+|---|---|---:|
+| 『사상계』(1950년대), 사람이 지면을 보고 확정한 10면 | 7,468자 | **1.74%** (95% 신뢰구간 1.33~2.13) |
+| 『사상계』, 나머지 시험 50면(기준본 정비 중) | 31,794자 | 1.75% |
+| 『문장』·『가톨릭청년』(1930~40년대) 시험 분할 | 9,162줄 | 2.10% |
+| 가로쓰기 실측 줄 | 3,213줄 | 5.36% |
+
+- 같은 『사상계』 10면에서 고치지 않은 NDLOCR-Lite의 글자 오류율은 71.55%입니다. 한글을 배운 적이 없어 한글 자리는 모두 틀리지만(100%), 한자 자리의 오류율은 11.68%입니다. 물려받은 모델이 이 지면의 한자를 이미 잘 읽고 있었다는 뜻이고, KMMOCR은 그 위에 한글을 가르친 것입니다(한글 1.52%, 한자 2.20%).
+- 띄어쓰기는 글자를 읽는 모델과 따로 둔 모델이 공백의 자리만 정합니다. 띄어쓰기를 붙여도 글자는 한 자도 바뀌지 않습니다. 띄어쓰기 F1은 『사상계』 0.942, 1930~40년대 0.898, 가로쓰기 0.813입니다.
+- 약한 곳: 가로로 짠 국한문 줄(7.97%), 표와 수식, 손글씨. 학습 라벨의 대부분은 기관의 판독문과 생성형 모델의 전사에서 왔고, 사람이 확정한 줄은 전체의 0.3%입니다.
+
+※ 글자 오류율(CER, Character Error Rate): (바꿔 읽은 글자 + 빠뜨린 글자 + 지어낸 글자) ÷ 정답 글자 수. 0에 가까울수록 좋고, 공백은 빼고 셉니다. 신뢰구간은 면 단위 부트스트랩 1만 회로 냈습니다.
+
+## 데이터 구성
 
 | 경로 | 내용 |
 |---|---|
@@ -75,6 +142,32 @@ GB_MAG=013 python -X utf8 scripts/gb_restore.py data/gaebyeok_lines_v1 0010     
 - 문장부호는 입력문과 대조하지 않았습니다. 점선이 지나치게 긴 줄은 학습에서 빼야 합니다(`scripts/dot_filter.py`).
 - 평가용 시험 호 8개는 넣지 않았습니다(`splits/heldout_test_issues_gaebyeok.json`).
 - 추가 필드: `ocr`(R4 출력), `ref_text`(대조한 입력문 구간), `status`·`diffs`(판정), `image_file`(원문 면 파일), `article`·`title`·`date`(기사 출처).
+
+## 모델을 다시 학습하려는 분께 (개발자용)
+
+- 글자 인식 모델은 PARSeq-tiny(파라미터 약 740만 개)입니다. NDLOCR-Lite의 공개 가중치에서 출발했고, 같은 구조를 가중치 없이 처음부터 학습했을 때는 학습되지 않았습니다.
+- 최종 모델의 학습 자료는 약 90만 줄(901,378줄, 1,576만 자)입니다. 이 저장소에는 그 가운데 공개할 수 있는 것만 있습니다. 국립중앙도서관이 제공·공개한 자료(『조광』·『문장』·『가톨릭청년』, AI-OCR 학습데이터)와 『코메트』는 기관의 이용 조건을 따라야 하므로 넣지 않았고, 원 출처에서 받아야 합니다.
+- 학습은 [PARSeq](https://github.com/baudm/parseq)의 학습 코드를 그대로 썼고, 그래픽카드 한 장(RTX 4070 12GB)으로 했습니다.
+- `scripts/`에는 기울기 보정(`deskew.py`), 줄 분할과 정렬, 내보내기, 점선 거르기(`dot_filter.py`), 문자 언어모델, 한국사DB 면 받기·복원(`gb_fetch.py`·`gb_restore.py`) 스크립트가 있습니다. 원래 작업 폴더 구조를 전제로 쓴 것이 많아, 그대로 돌리려면 경로를 맞춰야 합니다.
+- 데이터의 수집·정제 과정과 한계는 [DATASHEET.md](DATASHEET.md), 버전별 변화는 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
+
+## 기술 정보 (개발자용)
+
+KMMOCR은 다섯 단계로 이루어집니다: 기울기 보정, 줄·단 검출, 글자 인식, 교차 확인, 띄어쓰기.
+
+- **줄·단 검출**은 NDLOCR-Lite의 레이아웃 모델(DEIMv2[1])을 가중치 그대로 씁니다.
+- **글자 인식**은 PARSeq[2]입니다. NDLOCR-Lite의 구조와 처음 가중치를 물려받고, 문자 목록에 한글을 더해 미세조정했습니다. 세로줄은 반시계 방향으로 90° 돌려 넣고, 가로줄은 돌리지 않고 넣습니다.
+- **교차 확인**은 따로 학습한 CRNN[3] 모델이 같은 줄을 한 번 더 읽어, 두 판독이 갈린 자리를 불확실 표시로 남깁니다.
+- **띄어쓰기**는 띄어쓰기까지 배운 둘째 PARSeq 모델이 공백의 자리만 내놓고, 두 판독에서 이웃한 두 글자가 일치하는 자리에만 공백을 옮깁니다.
+- **기울기 보정**은 면을 −3°에서 +3°까지 0.1°씩 돌려 보며 줄이 가장 또렷이 서는 각도를 고릅니다.
+
+모델은 PyTorch로 학습한 뒤 ONNX 형식으로 바꿔, 웹 브라우저에서는 ONNX Runtime Web으로 실행합니다.
+
+[1] Shihua Huang, Yongjie Hou, Longfei Liu, Xuanlong Yu, Xi Shen. Real-Time Object Detection Meets DINOv3. arXiv:2509.20787, 2025. (<https://arxiv.org/abs/2509.20787>)
+
+[2] Darwin Bautista, Rowel Atienza. Scene Text Recognition with Permuted Autoregressive Sequence Models. arXiv:2207.06966, 2022. (<https://arxiv.org/abs/2207.06966>)
+
+[3] Baoguang Shi, Xiang Bai, Cong Yao. An End-to-End Trainable Neural Network for Image-based Sequence Recognition and Its Application to Scene Text Recognition. arXiv:1507.05717, 2015. (<https://arxiv.org/abs/1507.05717>)
 
 ## 이용 조건
 
